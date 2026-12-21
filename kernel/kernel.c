@@ -12,5 +12,5 @@ static void write_string(const char *text) {
 }
 
 void kernel_main(void) {
-    write_string("AmalOS: kernel started in 32-bit protected mode.");
+    write_string("OS: kernel started in 32-bit protected mode.");
 }

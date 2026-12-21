@@ -4,7 +4,7 @@
 
 ## Current status
 
-The current image boots through a hand-written 16-bit BIOS boot sector and reaches a minimal 32-bit kernel.
+The current image boots through a hand-written 16-bit BIOS boot sector and reaches a minimal 32-bit kernel. On a successful boot, the screen shows `OS: kernel started in 32-bit protected mode.`
 
 Implemented:
 
