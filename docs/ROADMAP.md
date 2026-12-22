@@ -6,20 +6,20 @@ The project is intentionally incremental. Each phase should leave a bootable art
 
 - [x] Enter at BIOS load address `0x7C00`
 - [x] Produce the `0xAA55` boot signature
-- [x] Build a 1.44 MiB floppy image
+- [x] Build a 1,440 KiB floppy image
 - [x] Boot the image in QEMU
 
 ## Phase 1 — Kernel entry
 
 - [ ] Add a second-stage loader
-- [ ] Load a kernel image from disk
-- [ ] Introduce a C kernel entry point
-- [ ] Establish a linker script and predictable memory layout
+- [x] Load a kernel image from disk
+- [x] Introduce a C kernel entry point
+- [x] Establish a linker script and predictable memory layout
 
 ## Phase 2 — CPU setup
 
-- [ ] Add a GDT
-- [ ] Enter protected mode
+- [x] Add a GDT
+- [x] Enter protected mode
 - [ ] Add a 64-bit long-mode transition
 - [ ] Add an IDT and exception handlers
 
@@ -28,7 +28,7 @@ The project is intentionally incremental. Each phase should leave a bootable art
 - [ ] Programmable interval timer
 - [ ] Keyboard input
 - [ ] Serial logging
-- [ ] Basic framebuffer/text output
+- [x] Basic VGA text output
 
 ## Phase 4 — Memory
 
@@ -53,7 +53,7 @@ The project is intentionally incremental. Each phase should leave a bootable art
 
 ## Engineering standards
 
-Every major phase should add:
+Each phase should include the following items.
 
 1. A documented design decision.
 2. A reproducible build/run command.
