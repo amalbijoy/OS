@@ -4,21 +4,22 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - name: Install NASM and QEMU
-        run: sudo apt-get update && sudo apt-get install -y nasm gcc-multilib binutils qemu-system-x86
-      - name: Build boot image
-        run: make
-      - name: Verify boot signature and image size
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the build tools and emulator
         run: |
-          python - <<'PY'
-          from pathlib import Path
-          image = Path('build/main_floppy.img').read_bytes()
-          assert len(image) == 1440 * 1024
-          assert image[510:512] == b'\x55\xaa'
-          print('boot image verified')
-          PY
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends nasm gcc-multilib binutils qemu-system-x86 seabios
+      - name: Build the floppy image
+        run: make
+      - name: Check the image layout and boot the kernel in QEMU
+        run: make check

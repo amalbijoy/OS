@@ -6,7 +6,7 @@
 
 The current image boots through a hand-written 16-bit BIOS boot sector and reaches a minimal 32-bit kernel. On a successful boot, the screen shows `OS: kernel started in 32-bit protected mode.`
 
-Implemented:
+### Implemented features
 
 - Boot sector assembled at the BIOS load address `0x7C00`
 - Boot signature `0xAA55`
@@ -15,10 +15,10 @@ Implemented:
 - Transition from 16-bit real mode to 32-bit protected mode
 - Freestanding C kernel entry point
 - Direct VGA text-mode output
-- 1.44 MiB floppy image generation
+- 1,440 KiB floppy image generation
 - QEMU run target
 
-The kernel image is currently limited by the 16-sector boot-time read. Interrupts, long mode, memory management, drivers, scheduling, filesystems, and user mode are not implemented yet.
+The build accepts a flat kernel binary of 1 to 8,192 bytes. The BIOS reads 16 sectors of 512 bytes each, so any additional bytes would stay on disk. Interrupts, long mode, memory management, drivers, scheduling, filesystems, and user mode are not implemented yet.
 
 ## Build and run
 
@@ -28,31 +28,24 @@ The kernel image is currently limited by the 16-sector boot-time read. Interrupt
 - GNU Make
 - GCC with 32-bit support
 - GNU binutils
-- QEMU with `qemu-system-x86_64`
+- QEMU with `qemu-system-x86_64` to run or test the image
+- Python 3 to run the checks (standard library only)
 
-Build the image:
-
-```bash
-make
-```
-
-Run it:
+On Linux Mint or Ubuntu, these commands install the tools.
 
 ```bash
-make run
+sudo apt update
+sudo apt install make nasm gcc-multilib binutils qemu-system-x86 python3
 ```
 
-The generated disk image is:
+| Command | Result |
+| --- | --- |
+| `make` | Build `build/main_floppy.img` |
+| `make run` | Boot the image as a read-only floppy in QEMU |
+| `make check` | Test image boundaries and verify the kernel message in headless QEMU |
+| `make clean` | Remove generated files |
 
-```text
-build/main_floppy.img
-```
-
-Clean generated build files:
-
-```bash
-make clean
-```
+GitHub Actions runs the same checks. The boot test reads VGA text memory at `0xB8000` through the QEMU monitor. A missing message, an early exit or a timeout fails the check.
 
 ## Repository layout
 
@@ -67,6 +60,9 @@ OS/
 ├── docs/
 │   ├── ROADMAP.md
 │   └── STATUS.md
+├── tests/
+│   ├── boot.py
+│   └── test_image.py
 ├── Makefile
 └── README.md
 ```
@@ -75,7 +71,7 @@ The `build/` directory is generated locally and is not part of the source tree.
 
 ## Architecture
 
-The current boot flow is intentionally small:
+### Boot sequence
 
 ```text
 BIOS
@@ -97,7 +93,7 @@ VGA text memory
 
 ## Engineering notes
 
-This repository documents the implementation as it exists rather than presenting future kernel features as completed. The project is being built incrementally so each step can be reproduced and inspected.
+The bootloader jumps to `0x1000`. The linker keeps `_start` there and rejects a kernel that would overlap the boot sector in memory. The entry code clears `.bss` before calling `kernel_main` with a 16-byte aligned stack.
 
 See [docs/STATUS.md](docs/STATUS.md) for the current milestone and [docs/ROADMAP.md](docs/ROADMAP.md) for planned work.
 

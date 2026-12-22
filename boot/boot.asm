@@ -1,8 +1,11 @@
 org 0x7C00
 bits 16
 
-KERNEL_LOAD_SEGMENT equ 0x100
-KERNEL_SECTORS     equ 16
+KERNEL_LOAD_ADDR equ 0x1000
+
+%if KERNEL_SECTORS < 1 || KERNEL_SECTORS > 17
+    %error "Kernel read must fit in sectors 2 through 18 of the first track"
+%endif
 
 start:
     cli
@@ -12,16 +15,13 @@ start:
     mov ss, ax
     mov sp, 0x7C00
 
-    mov [boot_drive], dl
-
-    ; Load the first 16 sectors after the boot sector to 0x1000.
-    mov bx, 0x1000
+    ; DL still holds the BIOS boot drive. Read into ES:BX.
+    mov bx, KERNEL_LOAD_ADDR
     mov ah, 0x02
     mov al, KERNEL_SECTORS
     mov ch, 0
     mov cl, 2
     mov dh, 0
-    mov dl, [boot_drive]
     int 0x13
     jc disk_error
 
@@ -36,6 +36,7 @@ start:
     jmp CODE_SEG:protected_mode
 
 disk_error:
+    cld
     mov si, disk_error_message
 .print:
     lodsb
@@ -56,16 +57,13 @@ protected_mode:
     mov ax, DATA_SEG
     mov ds, ax
     mov es, ax
+    mov fs, ax
+    mov gs, ax
     mov ss, ax
     mov esp, 0x90000
 
-    ; The kernel binary is linked to 0x1000 and begins with _start.
-    call 0x1000
-
-.hang:
-    cli
-    hlt
-    jmp .hang
+    ; _start never returns. Preserve 16-byte stack alignment for its C call.
+    jmp KERNEL_LOAD_ADDR
 
 align 8
 gdt_start:
@@ -81,7 +79,6 @@ gdt_descriptor:
 CODE_SEG equ gdt_start + 8 - gdt_start
 DATA_SEG equ gdt_start + 16 - gdt_start
 
-boot_drive db 0
 disk_error_message db "Disk read failed.", 0
 
 times 510-($-$$) db 0
