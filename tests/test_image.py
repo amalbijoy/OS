@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+REPO_ROOT = Path(__file__).resolve().parent.parent
 BOOT = bytes(510) + b"\x55\xaa"
 LIMIT = 16 * 512
 
@@ -19,7 +20,7 @@ class ImageTests(unittest.TestCase):
             result = subprocess.run(
                 ["make", f"BUILD_DIR={root}", "-o", str(root / "boot.bin"),
                  "-o", str(root / "kernel.bin"), "all"],
-                capture_output=True, text=True,
+                cwd=REPO_ROOT, capture_output=True, text=True, timeout=30,
             )
             image = root / "main_floppy.img"
             if error is not None:
@@ -43,8 +44,9 @@ class ImageTests(unittest.TestCase):
         self.build(b"", error="Kernel is 0 bytes")
 
     def test_invalid_boot_sector(self):
-        for boot in (BOOT[1:], BOOT + b"!", bytes(512)):
-            with self.subTest(length=len(boot)):
+        swapped = bytes(510) + b"\xaa\x55"
+        for boot in (b"", BOOT[1:], BOOT + b"!", bytes(512), swapped):
+            with self.subTest(length=len(boot), tail=boot[-2:].hex()):
                 self.build(b"K", boot, error="512-byte boot sector")
 
 

@@ -4,7 +4,7 @@ global _start
 extern kernel_main
 extern __bss_start, __bss_end
 
-section .text.entry
+section .text.entry alloc exec nowrite progbits
 _start:
     ; A flat binary has no loader to clear uninitialized C globals.
     cld
