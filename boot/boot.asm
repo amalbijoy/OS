@@ -2,6 +2,7 @@ org 0x7C00
 bits 16
 
 KERNEL_LOAD_ADDR equ 0x1000
+KERNEL_READ_RETRIES equ 3
 
 %if KERNEL_SECTORS < 1 || KERNEL_SECTORS > 17
     %error "Kernel read must fit in sectors 2 through 18 of the first track"
@@ -14,8 +15,16 @@ start:
     mov es, ax
     mov ss, ax
     mov sp, 0x7C00
+    cld
+    sti
 
-    ; DL still holds the BIOS boot drive. Read into ES:BX.
+    ; DL still holds the BIOS boot drive. Read into ES:BX with resets/retries.
+    mov di, KERNEL_READ_RETRIES
+.read_retry:
+    push dx
+    push di
+    xor ax, ax
+    mov es, ax
     mov bx, KERNEL_LOAD_ADDR
     mov ah, 0x02
     mov al, KERNEL_SECTORS
@@ -23,10 +32,28 @@ start:
     mov cl, 2
     mov dh, 0
     int 0x13
-    jc disk_error
+    pop di
+    pop dx
+    jc .read_failed
+    cmp al, KERNEL_SECTORS
+    je .read_ok
 
+.read_failed:
+    dec di
+    jz disk_error
+    push dx
+    push di
+    xor ax, ax
+    int 0x13
+    pop di
+    pop dx
+    jmp .read_retry
+
+.read_ok:
     ; Load a flat GDT and switch to 32-bit protected mode.
     cli
+    xor ax, ax
+    mov ds, ax
     lgdt [gdt_descriptor]
 
     mov eax, cr0
@@ -37,6 +64,8 @@ start:
 
 disk_error:
     cld
+    xor ax, ax
+    mov ds, ax
     mov si, disk_error_message
 .print:
     lodsb

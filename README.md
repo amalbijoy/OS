@@ -62,6 +62,7 @@ OS/
 │   └── STATUS.md
 ├── tests/
 │   ├── boot.py
+│   ├── test_boot.py
 │   └── test_image.py
 ├── Makefile
 └── README.md
