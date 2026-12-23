@@ -10,7 +10,8 @@ The current image boots through a hand-written 16-bit BIOS boot sector and reach
 
 - Boot sector assembled at the BIOS load address `0x7C00`
 - Boot signature `0xAA55`
-- BIOS disk read of the first **16 sectors** after the boot sector into memory at `0x1000`
+- BIOS read of **16 sectors** into `0x1000`, starting immediately after the boot sector
+- Up to three read attempts, with a disk reset between attempts if the BIOS reports an error or returns too few sectors
 - Minimal GDT setup
 - Transition from 16-bit real mode to 32-bit protected mode
 - Freestanding C kernel entry point
@@ -42,10 +43,10 @@ sudo apt install make nasm gcc-multilib binutils qemu-system-x86 python3
 | --- | --- |
 | `make` | Build `build/main_floppy.img` |
 | `make run` | Boot the image as a read-only floppy in QEMU |
-| `make check` | Test image boundaries and verify the kernel message in headless QEMU |
+| `make check` | Test image size limits and verify VGA output in headless QEMU |
 | `make clean` | Remove generated files |
 
-GitHub Actions runs the same checks. The boot test reads VGA text memory at `0xB8000` through the QEMU monitor. A missing message, an early exit or a timeout fails the check.
+GitHub Actions runs the same checks. The [boot test](tests/boot.py) reads VGA memory at `0xB8000` through the QEMU monitor. It checks each character of the kernel message and the corresponding `0x07` display attribute. The test fails if QEMU exits early or the expected bytes do not appear before the timeout.
 
 ## Repository layout
 
