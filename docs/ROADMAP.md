@@ -20,7 +20,7 @@ The project is intentionally incremental. Each phase should leave a bootable art
 
 - [x] Add a GDT
 - [x] Enter protected mode
-- [ ] Enable the A20 line
+- [x] Enable the A20 line
 - [ ] Add a 64-bit long-mode transition
 - [ ] Add an IDT and exception handlers
 
