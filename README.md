@@ -12,6 +12,7 @@ The current image boots through a hand-written 16-bit BIOS boot sector and reach
 - Boot signature `0xAA55`
 - BIOS read of **16 sectors** into `0x1000`, starting immediately after the boot sector
 - Up to three read attempts, with a disk reset between attempts if the BIOS reports an error or returns too few sectors
+- A20 line enablement via BIOS `int 0x15` (`AX=0x2401`) with a Fast A20 port `0x92` fallback (skipping `0xFF` reads and masking bit 0 off so CPU fast reset is never triggered)
 - Minimal GDT setup
 - Transition from 16-bit real mode to 32-bit protected mode
 - Freestanding C kernel entry point
@@ -48,6 +49,8 @@ sudo apt install make nasm gcc-multilib binutils qemu-system-x86 python3
 
 GitHub Actions runs the same checks. The [boot test](tests/boot.py) reads VGA memory at `0xB8000` through the QEMU monitor. It checks each character of the kernel message and the corresponding `0x07` display attribute. The test fails if QEMU exits early or the expected bytes do not appear before the timeout.
 
+Note: `Makefile` recipes quote shell paths, but GNU Make splits target and prerequisite lists on whitespace, so `BUILD_DIR` and target paths must not contain spaces.
+
 ## Repository layout
 
 ```text
@@ -81,6 +84,8 @@ BIOS
 boot.asm (16-bit real mode)
   ↓
 load kernel to 0x1000
+  ↓
+enable A20 line
   ↓
 install GDT
   ↓

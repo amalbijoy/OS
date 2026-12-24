@@ -50,6 +50,9 @@ start:
     jmp .read_retry
 
 .read_ok:
+    ; Enable the A20 line before leaving 16-bit real mode.
+    call enable_a20
+
     ; Load a flat GDT and switch to 32-bit protected mode.
     cli
     xor ax, ax
@@ -61,6 +64,28 @@ start:
     mov cr0, eax
 
     jmp CODE_SEG:protected_mode
+
+enable_a20:
+    ; Try the BIOS A20 service first (CF=0, AH=0 on success).
+    mov ax, 0x2401
+    int 0x15
+    jc .fast_a20
+    test ah, ah
+    jz .done
+
+.fast_a20:
+    ; Fall back to Fast A20 via System Control Port A (0x92).
+    in al, 0x92
+    cmp al, 0xFF
+    je .done
+    test al, 0x02
+    jnz .done
+    or al, 0x02
+    and al, 0xFE            ; Mask bit 0 so CPU fast reset is never triggered.
+    out 0x92, al
+
+.done:
+    ret
 
 disk_error:
     cld
